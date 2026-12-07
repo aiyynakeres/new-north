@@ -2,6 +2,7 @@ import { Bookmark } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../services/api";
 import type { Article } from "../../types";
+import { useToast } from "../ui/ToastProvider";
 
 type BookmarkState = { bookmarked: boolean; bookmarksCount: number };
 
@@ -21,6 +22,7 @@ export default function ArticleBookmarkControl({
 	showCount?: boolean;
 }) {
 	const [pending, setPending] = useState(false);
+	const toast = useToast();
 	const saved = article.bookmarked ?? false;
 	const count = article.bookmarksCount ?? 0;
 	return (
@@ -44,9 +46,12 @@ export default function ArticleBookmarkControl({
 				onUpdated({ bookmarked: !saved, bookmarksCount: Math.max(0, count + (saved ? -1 : 1)) });
 				try {
 					onUpdated(await api.setArticleBookmark(article.id, !saved));
+					toast.success(saved ? "Пост удалён из сохранённого" : "Пост сохранён");
 				} catch {
+					const message = "Не удалось изменить сохранение. Попробуйте ещё раз.";
 					onUpdated({ bookmarked: saved, bookmarksCount: count });
-					onError("Не удалось изменить сохранение. Попробуйте ещё раз.");
+					onError(message);
+					toast.error(message);
 				} finally {
 					setPending(false);
 				}

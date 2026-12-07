@@ -8,6 +8,7 @@ import ProfileEditor, { PROFILE_FORM_ID } from "../components/profile/ProfileEdi
 import { ProfileStats } from "../components/profile/ProfileSummary";
 import Button from "../components/ui/Button";
 import InfiniteScrollSentinel from "../components/ui/InfiniteScrollSentinel";
+import { useToast } from "../components/ui/ToastProvider";
 import { useInfiniteArticles } from "../hooks/useInfiniteArticles";
 import { api } from "../services/api";
 import type { Community, RegisterInput, User as UserType } from "../types";
@@ -41,6 +42,7 @@ const Profile: React.FC<Props> = ({ currentUser, onUserUpdated }) => {
 	const [followPending, setFollowPending] = useState(false);
 	const [followError, setFollowError] = useState("");
 	const viewerId = currentUser?.id;
+	const toast = useToast();
 	useEffect(() => {
 		if (saved) headingRef.current?.focus();
 	}, [saved]);
@@ -96,25 +98,30 @@ const Profile: React.FC<Props> = ({ currentUser, onUserUpdated }) => {
 		};
 	}, [id, viewerId]);
 
-	const readImage = useCallback((file: File | undefined, target: "avatar" | "banner") => {
-		if (!file?.type.startsWith("image/")) return;
-		const version = imageEditVersion.current;
-		setPendingImageReads((count) => count + 1);
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (version !== imageEditVersion.current) return;
-			if (target === "avatar") setEditedAvatar(reader.result as string);
-			else setEditedBanner(reader.result as string);
-		};
-		reader.onerror = () => {
-			if (version === imageEditVersion.current)
-				setSaveError("Не удалось прочитать фото. Выберите файл ещё раз.");
-		};
-		reader.onloadend = () => {
-			if (version === imageEditVersion.current) setPendingImageReads((count) => count - 1);
-		};
-		reader.readAsDataURL(file);
-	}, []);
+	const readImage = useCallback(
+		(file: File | undefined, target: "avatar" | "banner") => {
+			if (!file?.type.startsWith("image/")) return;
+			const version = imageEditVersion.current;
+			setPendingImageReads((count) => count + 1);
+			const reader = new FileReader();
+			reader.onload = () => {
+				if (version !== imageEditVersion.current) return;
+				if (target === "avatar") setEditedAvatar(reader.result as string);
+				else setEditedBanner(reader.result as string);
+			};
+			reader.onerror = () => {
+				if (version !== imageEditVersion.current) return;
+				const message = "Не удалось прочитать фото. Выберите файл ещё раз.";
+				setSaveError(message);
+				toast.error(message);
+			};
+			reader.onloadend = () => {
+				if (version === imageEditVersion.current) setPendingImageReads((count) => count - 1);
+			};
+			reader.readAsDataURL(file);
+		},
+		[toast],
+	);
 
 	const handleDrop = (event: React.DragEvent) => {
 		event.preventDefault();
@@ -158,15 +165,17 @@ const Profile: React.FC<Props> = ({ currentUser, onUserUpdated }) => {
 			onUserUpdated(updatedUser);
 			setIsEditing(false);
 			setSaved(true);
+			toast.success("Профиль сохранён");
 		} catch (error) {
-			const message = error instanceof Error ? error.message : "";
-			setSaveError(
-				message.includes("nickname already exists") || message.includes("никнейм уже занят")
+			const raw = error instanceof Error ? error.message : "";
+			const message =
+				raw.includes("nickname already exists") || raw.includes("никнейм уже занят")
 					? "Этот никнейм уже занят. Выберите другой."
-					: message.includes("user already exists") || message.includes("Telegram уже")
+					: raw.includes("user already exists") || raw.includes("Telegram уже")
 						? "Этот Telegram уже используется другим участником."
-						: "Не удалось сохранить профиль. Ваши изменения остались в форме — попробуйте ещё раз.",
-			);
+						: "Не удалось сохранить профиль. Ваши изменения остались в форме — попробуйте ещё раз.";
+			setSaveError(message);
+			toast.error(message);
 		} finally {
 			setIsSaving(false);
 		}
@@ -192,12 +201,16 @@ const Profile: React.FC<Props> = ({ currentUser, onUserUpdated }) => {
 		try {
 			if (isFollowing) {
 				await api.unfollowUser(currentUser.id, user.id);
+				toast.success("Вы отписались от участника");
 			} else {
 				await api.followUser(currentUser.id, user.id);
+				toast.success("Вы подписались на участника");
 			}
 			setIsFollowing(!isFollowing);
 		} catch {
-			setFollowError("Не удалось изменить подписку. Попробуйте ещё раз.");
+			const message = "Не удалось изменить подписку. Попробуйте ещё раз.";
+			setFollowError(message);
+			toast.error(message);
 		} finally {
 			setFollowPending(false);
 		}
@@ -434,11 +447,6 @@ const Profile: React.FC<Props> = ({ currentUser, onUserUpdated }) => {
 					{followError && (
 						<p role="alert" className="mt-4 text-sm text-red-700">
 							{followError}
-						</p>
-					)}
-					{saved && (
-						<p role="status" className="mt-4 text-sm text-north-700">
-							Изменения сохранены.
 						</p>
 					)}
 					{!isEditing && <MemberDetails user={user} communities={userCommunities} />}

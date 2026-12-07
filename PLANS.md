@@ -68,6 +68,10 @@ Shipped:
 - PostgreSQL schema + migrations + seed data.
 - Docker Compose setup (db, backend, frontend).
 - Frontend-only mode with a localStorage mock API.
+- Global toast notifications for auth, profile edits, follows, community
+  membership/moderation, publishing and deleting posts, comments, reactions, and
+  bookmarks. Success/info toasts auto-dismiss; errors stay longer and are announced
+  as alerts.
 - Mock images for backend seeds (`/mocks/...`, shared with the frontend).
 - `community_only` post protection (author, members, admins, creator only).
 - Offset pagination + infinite scroll for feed, community posts, profile posts.

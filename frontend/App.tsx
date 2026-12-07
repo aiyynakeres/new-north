@@ -7,6 +7,7 @@ import {
 	Routes,
 	useSearchParams,
 } from "react-router-dom";
+import { useToast } from "./components/ui/ToastProvider";
 import Footer from "./layout/Footer";
 import Header from "./layout/Header";
 import ArticleView from "./pages/ArticleView";
@@ -50,6 +51,7 @@ function WriteRoute({ user }: { user: UserType | null }) {
 export default function App() {
 	const [user, setUser] = useState<UserType | null>(null);
 	const [loading, setLoading] = useState(true);
+	const toast = useToast();
 
 	useEffect(() => {
 		(async () => {
@@ -62,6 +64,7 @@ export default function App() {
 	const handleLogout = () => {
 		api.clearSession();
 		setUser(null);
+		toast.success("Вы вышли из аккаунта");
 	};
 
 	if (loading)

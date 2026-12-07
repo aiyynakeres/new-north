@@ -3,6 +3,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
+import { useToast } from "../components/ui/ToastProvider";
 import { api } from "../services/api";
 import type { Community, User as UserType } from "../types";
 
@@ -12,6 +13,7 @@ type Props = {
 
 const Communities: React.FC<Props> = ({ currentUser }) => {
 	const navigate = useNavigate();
+	const toast = useToast();
 	const [list, setList] = useState<Community[]>([]);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [name, setName] = useState("");
@@ -47,13 +49,18 @@ const Communities: React.FC<Props> = ({ currentUser }) => {
 		const short = aboutShort.trim();
 		const desc = description.trim();
 		if (!n || !short || !desc) return;
-		const created = await api.createCommunity(
-			{ name: n, aboutShort: short, description: desc },
-			currentUser,
-		);
-		await refresh();
-		closeCreate();
-		navigate(`/community/${created.id}`);
+		try {
+			const created = await api.createCommunity(
+				{ name: n, aboutShort: short, description: desc },
+				currentUser,
+			);
+			await refresh();
+			closeCreate();
+			toast.success(`Сообщество «${created.name}» создано`);
+			navigate(`/community/${created.id}`);
+		} catch {
+			toast.error("Не удалось создать сообщество. Попробуйте ещё раз.");
+		}
 	};
 
 	return (

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { api } from "../../services/api";
 import type { Article, User } from "../../types";
 import { groupReactionsByEmoji, userHasReaction } from "../../utils/reactions";
+import { useToast } from "../ui/ToastProvider";
 
 export const QUICK_EMOJIS = ["❤️", "👍", "😂", "😮", "😢", "🔥", "👏", "🙏"];
 export const MORE_EMOJIS = [
@@ -47,6 +48,7 @@ export default function ArticleReactionsControl({
 	const trigger = useRef<HTMLButtonElement>(null);
 	const picker = useRef<HTMLDivElement>(null);
 	const pickerId = useId();
+	const toast = useToast();
 	const groups = useMemo(() => groupReactionsByEmoji(article.reactions), [article.reactions]);
 	const canReact = !!currentUser && !!onUpdated;
 	const isFeedCard = appearance === "feed-card";
@@ -73,14 +75,18 @@ export default function ArticleReactionsControl({
 
 	const react = async (emoji: string) => {
 		if (!currentUser || !onUpdated || pending) return;
+		const wasSelected = userHasReaction(article.reactions, currentUser.id, emoji);
 		setPending(true);
 		setError("");
 		setOpen(false);
 		trigger.current?.focus();
 		try {
 			onUpdated(await api.toggleArticleReaction(article.id, currentUser.id, emoji));
+			toast.success(wasSelected ? "Реакция убрана" : "Реакция добавлена");
 		} catch {
-			setError("Не удалось добавить реакцию. Попробуйте ещё раз.");
+			const message = "Не удалось добавить реакцию. Попробуйте ещё раз.";
+			setError(message);
+			toast.error(message);
 		} finally {
 			setPending(false);
 		}

@@ -11,6 +11,7 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "../components/ui/Button";
+import { useToast } from "../components/ui/ToastProvider";
 import { api } from "../services/api";
 import type {
 	ArticleAudience,
@@ -29,6 +30,7 @@ const Editor: React.FC<Props> = ({ currentUser }) => {
 	const { id } = useParams<{ id: string }>();
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
+	const toast = useToast();
 	const [title, setTitle] = useState("");
 	const [blocks, setBlocks] = useState<ArticleBlock[]>([
 		{ id: `b-${Date.now()}`, type: "paragraph", content: "" },
@@ -95,50 +97,55 @@ const Editor: React.FC<Props> = ({ currentUser }) => {
 
 	const handleSave = async () => {
 		if (!title.trim()) {
-			alert("Title is required");
+			toast.error("Укажите заголовок публикации");
 			return;
 		}
 
-		const existing = id ? await api.getArticleById(id) : undefined;
-		let resolvedCommunityId = communityId || undefined;
-		if (existing && existing.authorId !== currentUser.id) {
-			resolvedCommunityId = existing.communityId;
-		}
-		if (resolvedCommunityId) {
-			const c = await api.getCommunityById(resolvedCommunityId);
-			if (!c?.memberIds.includes(currentUser.id)) {
-				alert("Вы не состоите в выбранном сообществе");
-				return;
+		try {
+			const existing = id ? await api.getArticleById(id) : undefined;
+			let resolvedCommunityId = communityId || undefined;
+			if (existing && existing.authorId !== currentUser.id) {
+				resolvedCommunityId = existing.communityId;
 			}
+			if (resolvedCommunityId) {
+				const c = await api.getCommunityById(resolvedCommunityId);
+				if (!c?.memberIds.includes(currentUser.id)) {
+					toast.error("Вы не состоите в выбранном сообществе");
+					return;
+				}
+			}
+
+			const resolvedAudience: ArticleAudience = !resolvedCommunityId ? "public" : audience;
+
+			const previewText = `${blocks
+				.filter((b) => b.type === "paragraph")
+				.map((b) => b.content)
+				.join(" ")
+				.substring(0, 150)}...`;
+
+			const article: ArticleType = {
+				id: id || `a${Date.now()}`,
+				authorId: existing?.authorId ?? currentUser.id,
+				communityId: resolvedCommunityId,
+				audience: resolvedAudience,
+				title,
+				preview: previewText,
+				content: "See blocks",
+				blocks: blocks,
+				createdAt: existing?.createdAt || new Date().toISOString(),
+				updatedAt: id ? new Date().toISOString() : undefined,
+				views: existing?.views || 0,
+				commentsCount: existing?.commentsCount || 0,
+				comments: existing?.comments || [],
+				reactions: existing?.reactions ?? [],
+			};
+
+			await api.saveArticle(article);
+			toast.success(id ? "Публикация обновлена" : "Публикация опубликована");
+			navigate("/");
+		} catch {
+			toast.error("Не удалось сохранить публикацию. Попробуйте ещё раз.");
 		}
-
-		const resolvedAudience: ArticleAudience = !resolvedCommunityId ? "public" : audience;
-
-		const previewText = `${blocks
-			.filter((b) => b.type === "paragraph")
-			.map((b) => b.content)
-			.join(" ")
-			.substring(0, 150)}...`;
-
-		const article: ArticleType = {
-			id: id || `a${Date.now()}`,
-			authorId: existing?.authorId ?? currentUser.id,
-			communityId: resolvedCommunityId,
-			audience: resolvedAudience,
-			title,
-			preview: previewText,
-			content: "See blocks",
-			blocks: blocks,
-			createdAt: existing?.createdAt || new Date().toISOString(),
-			updatedAt: id ? new Date().toISOString() : undefined,
-			views: existing?.views || 0,
-			commentsCount: existing?.commentsCount || 0,
-			comments: existing?.comments || [],
-			reactions: existing?.reactions ?? [],
-		};
-
-		await api.saveArticle(article);
-		navigate("/");
 	};
 
 	const addBlock = (type: BlockType) => {
@@ -176,6 +183,9 @@ const Editor: React.FC<Props> = ({ currentUser }) => {
 			const reader = new FileReader();
 			reader.onload = () => {
 				updateBlock(blockId, reader.result as string);
+			};
+			reader.onerror = () => {
+				toast.error("Не удалось прочитать изображение. Выберите другой файл.");
 			};
 			reader.readAsDataURL(file);
 		}

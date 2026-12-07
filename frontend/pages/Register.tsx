@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
 import CountryCombobox from "../components/ui/CountryCombobox";
 import Input from "../components/ui/Input";
+import { useToast } from "../components/ui/ToastProvider";
 import { api } from "../services/api";
 import type { User as UserType } from "../types";
 import { CLUB_OFFER_OPTIONS } from "../utils/profile";
@@ -110,6 +111,7 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 	});
 	const [error, setError] = useState("");
 	const navigate = useNavigate();
+	const toast = useToast();
 
 	const updateForm = <K extends keyof RegistrationForm>(field: K, value: RegistrationForm[K]) => {
 		setFormData((previous) => ({ ...previous, [field]: value }));
@@ -166,11 +168,13 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 			});
 			localStorage.setItem("token", result.token);
 			onLogin(result.user);
+			toast.success(`Добро пожаловать, ${result.user.fullName}!`);
 			navigate("/");
 		} catch (registrationError) {
-			setError(
-				registrationError instanceof Error ? registrationError.message : "Ошибка регистрации",
-			);
+			const message =
+				registrationError instanceof Error ? registrationError.message : "Ошибка регистрации";
+			setError(message);
+			toast.error(message);
 		}
 	};
 

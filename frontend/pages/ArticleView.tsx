@@ -7,6 +7,7 @@ import ArticleReactionsControl from "../components/articles/ArticleReactionsCont
 import PublicationTime from "../components/articles/PublicationTime";
 import Button from "../components/ui/Button";
 import CommunityPostBadge from "../components/ui/CommunityPostBadge";
+import { useToast } from "../components/ui/ToastProvider";
 import { api } from "../services/api";
 import type { Article as ArticleType, Community, User as UserType } from "../types";
 import { getUserHandle } from "../utils/profile";
@@ -18,6 +19,7 @@ type Props = {
 const ArticleView: React.FC<Props> = ({ currentUser }) => {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const toast = useToast();
 	const [article, setArticle] = useState<ArticleType | null>(null);
 	const [author, setAuthor] = useState<UserType | null>(null);
 	const [commentText, setCommentText] = useState("");
@@ -63,18 +65,29 @@ const ArticleView: React.FC<Props> = ({ currentUser }) => {
 	}, [loadedArticleId]);
 
 	const handleDelete = async () => {
-		if (window.confirm("Are you sure you want to delete this article?")) {
+		if (!window.confirm("Are you sure you want to delete this article?")) return;
+		try {
 			if (id) await api.deleteArticle(id);
+			toast.success("Публикация удалена");
 			navigate("/");
+		} catch {
+			toast.error("Не удалось удалить публикацию. Попробуйте ещё раз.");
 		}
 	};
 
 	const handlePostComment = async () => {
 		if (!currentUser || !commentText.trim() || !article) return;
-		const updatedArticle = await api.addComment(article.id, commentText.trim());
-		if (updatedArticle) {
-			setArticle(updatedArticle);
-			setCommentText("");
+		try {
+			const updatedArticle = await api.addComment(article.id, commentText.trim());
+			if (updatedArticle) {
+				setArticle(updatedArticle);
+				setCommentText("");
+				toast.success("Комментарий добавлен");
+			} else {
+				toast.error("Не удалось добавить комментарий. Попробуйте ещё раз.");
+			}
+		} catch {
+			toast.error("Не удалось добавить комментарий. Попробуйте ещё раз.");
 		}
 	};
 

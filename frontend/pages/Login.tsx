@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
+import { useToast } from "../components/ui/ToastProvider";
 import { api, canUseTestAccount, signInToTestAccount } from "../services/api";
 import type { User as UserType } from "../types";
 
@@ -19,6 +20,7 @@ const Login: React.FC<Props> = ({ onLogin }) => {
 	const [pending, setPending] = useState(false);
 	const navigate = useNavigate();
 	const location = useLocation();
+	const toast = useToast();
 	const redirectTo = (location.state as { from?: string } | null)?.from;
 
 	const fieldErrors = useMemo(() => {
@@ -68,17 +70,20 @@ const Login: React.FC<Props> = ({ onLogin }) => {
 			);
 			if (user) {
 				onLogin(user);
+				toast.success(`Вы вошли как @${user.telegramHandle}`);
 				navigate(redirectTo || "/", { replace: true });
 			} else {
-				setError("Не удалось войти. Проверьте Telegram и код.");
+				const message = "Не удалось войти. Проверьте Telegram и код.";
+				setError(message);
+				toast.error(message);
 			}
 		} catch (error) {
-			const message = error instanceof Error ? error.message : "";
-			setError(
-				message.includes("authentication is not configured")
-					? "Вход на этом сайте пока не настроен. Тестовый аккаунт доступен в локальной версии."
-					: "Не удалось войти. Проверьте Telegram и код.",
-			);
+			const raw = error instanceof Error ? error.message : "";
+			const message = raw.includes("authentication is not configured")
+				? "Вход на этом сайте пока не настроен. Тестовый аккаунт доступен в локальной версии."
+				: "Не удалось войти. Проверьте Telegram и код.";
+			setError(message);
+			toast.error(message);
 		} finally {
 			setPending(false);
 		}
@@ -91,11 +96,13 @@ const Login: React.FC<Props> = ({ onLogin }) => {
 		try {
 			const user = await signInToTestAccount();
 			onLogin(user);
+			toast.success("Тестовый аккаунт открыт");
 			navigate(redirectTo || `/profile/${user.id}`, { replace: true });
 		} catch {
-			setError(
-				"Не удалось открыть тестовый аккаунт. Проверьте, что браузер разрешает сохранять данные сайта.",
-			);
+			const message =
+				"Не удалось открыть тестовый аккаунт. Проверьте, что браузер разрешает сохранять данные сайта.";
+			setError(message);
+			toast.error(message);
 		} finally {
 			setPending(false);
 		}

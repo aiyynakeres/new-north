@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import PublicationTime from "../components/articles/PublicationTime";
 import Button from "../components/ui/Button";
 import InfiniteScrollSentinel from "../components/ui/InfiniteScrollSentinel";
+import { useToast } from "../components/ui/ToastProvider";
 import { useInfiniteArticles } from "../hooks/useInfiniteArticles";
 import { api } from "../services/api";
 import type { Community, User as UserType } from "../types";
@@ -18,7 +19,7 @@ const CommunityView: React.FC<Props> = ({ currentUser }) => {
 	const navigate = useNavigate();
 	const [community, setCommunity] = useState<Community | null>(null);
 	const [users, setUsers] = useState<UserType[]>([]);
-	const [msg, setMsg] = useState("");
+	const toast = useToast();
 
 	const fetchArticles = useCallback(
 		(limit: number, offset: number) =>
@@ -71,28 +72,38 @@ const CommunityView: React.FC<Props> = ({ currentUser }) => {
 
 	const handleJoin = async () => {
 		if (!currentUser || !community) return;
-		setMsg("");
 		try {
 			const r = await api.joinCommunity(community.id, currentUser.id);
-			if (!r.ok && r.error === "blocked") setMsg("Вам закрыт доступ к этому сообществу.");
+			if (!r.ok) {
+				toast.error(
+					r.error === "blocked"
+						? "Вам закрыт доступ к этому сообществу."
+						: "Не удалось подписаться на сообщество.",
+				);
+			} else {
+				toast.success("Вы подписались на сообщество");
+			}
 		} catch {
-			setMsg("Вам закрыт доступ к этому сообществу.");
+			toast.error("Не удалось подписаться на сообщество. Попробуйте ещё раз.");
 		}
 		await refreshAll();
 	};
 
 	const handleLeave = async () => {
 		if (!currentUser || !community) return;
-		setMsg("");
 		try {
 			const r = await api.leaveCommunity(community.id, currentUser.id);
-			if (!r.ok && r.error === "creator_cannot_leave") {
-				setMsg(
-					"Создатель не может покинуть сообщество (передайте права или удалите группу в будущей версии).",
+			if (!r.ok) {
+				toast.error(
+					r.error === "creator_cannot_leave"
+						? "Создатель не может покинуть сообщество (передайте права или удалите группу в будущей версии)."
+						: "Не удалось отписаться от сообщества.",
 				);
+			} else {
+				toast.success("Вы отписались от сообщества");
 			}
 		} catch {
-			setMsg(
+			toast.error(
 				"Создатель не может покинуть сообщество (передайте права или удалите группу в будущей версии).",
 			);
 		}
@@ -101,14 +112,31 @@ const CommunityView: React.FC<Props> = ({ currentUser }) => {
 
 	const handlePromote = async (targetId: string) => {
 		if (!currentUser || !community) return;
-		await api.promoteCommunityAdmin(community.id, currentUser.id, targetId);
+		try {
+			await api.promoteCommunityAdmin(community.id, currentUser.id, targetId);
+			const handle = getUser(targetId)?.telegramHandle;
+			toast.success(handle ? `@${handle} назначен админом` : "Участник назначен админом");
+		} catch {
+			toast.error("Не удалось назначить админа. Попробуйте ещё раз.");
+		}
 		await refreshAll();
 	};
 
 	const handleBlock = async (targetId: string) => {
 		if (!currentUser || !community) return;
-		const r = await api.blockUserFromCommunity(community.id, currentUser.id, targetId);
-		if (!r.ok && r.error === "cannot_block_creator") setMsg("Нельзя заблокировать создателя.");
+		try {
+			const r = await api.blockUserFromCommunity(community.id, currentUser.id, targetId);
+			if (!r.ok && r.error === "cannot_block_creator") {
+				toast.error("Нельзя заблокировать создателя.");
+			} else if (!r.ok) {
+				toast.error("Не удалось заблокировать участника.");
+			} else {
+				const handle = getUser(targetId)?.telegramHandle;
+				toast.success(handle ? `@${handle} заблокирован` : "Участник заблокирован");
+			}
+		} catch {
+			toast.error("Не удалось заблокировать участника. Попробуйте ещё раз.");
+		}
 		await refreshAll();
 	};
 
@@ -163,8 +191,6 @@ const CommunityView: React.FC<Props> = ({ currentUser }) => {
 						</Link>
 					</div>
 
-					{msg && <p className="text-sm text-red-600 mt-3">{msg}</p>}
-
 					<div className="mt-6 flex flex-wrap gap-2">
 						{!isMember && <Button onClick={handleJoinClick}>Подписаться</Button>}
 						{currentUser && isMember && !isCreator && (
@@ -204,7 +230,7 @@ const CommunityView: React.FC<Props> = ({ currentUser }) => {
 								variant="secondary"
 								className="w-full sm:w-auto"
 								onClick={() => {
-									setMsg("Подпишитесь на сообщество, чтобы публиковать посты.");
+									toast.info("Подпишитесь на сообщество, чтобы публиковать посты.");
 								}}
 							>
 								<PenTool size={16} /> Написать пост
