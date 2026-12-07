@@ -11,7 +11,6 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "../components/ui/Button";
-import Tag from "../components/ui/Tag";
 import { api } from "../services/api";
 import type {
 	ArticleAudience,
@@ -34,7 +33,6 @@ const Editor: React.FC<Props> = ({ currentUser }) => {
 	const [blocks, setBlocks] = useState<ArticleBlock[]>([
 		{ id: `b-${Date.now()}`, type: "paragraph", content: "" },
 	]);
-	const [tags, setTags] = useState<string[]>([]);
 	const [myCommunities, setMyCommunities] = useState<Community[]>([]);
 	const [communityId, setCommunityId] = useState<string>("");
 	const [audience, setAudience] = useState<ArticleAudience>("public");
@@ -54,7 +52,6 @@ const Editor: React.FC<Props> = ({ currentUser }) => {
 			if (existing) {
 				setExistingArticle(existing);
 				setTitle(existing.title);
-				setTags(existing.tags);
 				setCommunityId(existing.communityId || "");
 				setAudience(existing.audience ?? "public");
 				if (existing.blocks) {
@@ -132,7 +129,6 @@ const Editor: React.FC<Props> = ({ currentUser }) => {
 			preview: previewText,
 			content: "See blocks",
 			blocks: blocks,
-			tags,
 			createdAt: existing?.createdAt || new Date().toISOString(),
 			updatedAt: id ? new Date().toISOString() : undefined,
 			views: existing?.views || 0,
@@ -435,33 +431,6 @@ const Editor: React.FC<Props> = ({ currentUser }) => {
 							<ImageIcon size={20} />
 						</button>
 					</div>
-				</div>
-			</div>
-
-			<div className="mt-12 pt-6 border-t border-north-200">
-				<div className="flex items-center justify-between mb-2">
-					<label htmlFor="editor-tags" className="text-sm font-medium text-north-600">
-						Tags
-					</label>
-				</div>
-				<div className="flex flex-wrap gap-2">
-					{tags.map((tag) => (
-						<Tag key={tag} onRemove={() => setTags(tags.filter((t) => t !== tag))}>
-							{tag}
-						</Tag>
-					))}
-					<input
-						id="editor-tags"
-						className="text-sm bg-transparent border-none focus:ring-0 placeholder-north-300 min-w-[100px]"
-						placeholder="Add tag..."
-						onKeyDown={(e) => {
-							if (e.key === "Enter") {
-								const val = e.currentTarget.value.trim();
-								if (val && !tags.includes(val)) setTags([...tags, val]);
-								e.currentTarget.value = "";
-							}
-						}}
-					/>
 				</div>
 			</div>
 		</div>

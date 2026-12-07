@@ -2,6 +2,7 @@ import { Loader2, PenTool, Users } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import PublicationTime from "../components/articles/PublicationTime";
 import Button from "../components/ui/Button";
 import InfiniteScrollSentinel from "../components/ui/InfiniteScrollSentinel";
 import { useInfiniteArticles } from "../hooks/useInfiniteArticles";
@@ -224,7 +225,7 @@ const CommunityView: React.FC<Props> = ({ currentUser }) => {
 									</div>
 									<span className="font-medium text-north-800">{a.title}</span>
 									<span className="text-xs text-north-400 ml-2">
-										{new Date(a.createdAt).toLocaleDateString()}
+										<PublicationTime value={a.createdAt} />
 									</span>
 								</Link>
 							</li>

@@ -2,12 +2,14 @@ import { ArrowLeft, Edit2, Loader2, Trash2 } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import ArticleBookmarkControl from "../components/articles/ArticleBookmarkControl";
 import ArticleReactionsControl from "../components/articles/ArticleReactionsControl";
+import PublicationTime from "../components/articles/PublicationTime";
 import Button from "../components/ui/Button";
 import CommunityPostBadge from "../components/ui/CommunityPostBadge";
-import Tag from "../components/ui/Tag";
 import { api } from "../services/api";
 import type { Article as ArticleType, Community, User as UserType } from "../types";
+import { getUserHandle } from "../utils/profile";
 
 type Props = {
 	currentUser: UserType | null;
@@ -19,6 +21,7 @@ const ArticleView: React.FC<Props> = ({ currentUser }) => {
 	const [article, setArticle] = useState<ArticleType | null>(null);
 	const [author, setAuthor] = useState<UserType | null>(null);
 	const [commentText, setCommentText] = useState("");
+	const [bookmarkError, setBookmarkError] = useState("");
 	const [users, setUsers] = useState<UserType[]>([]);
 	const [community, setCommunity] = useState<Community | null>(null);
 	const [accessDenied, setAccessDenied] = useState(false);
@@ -51,6 +54,13 @@ const ArticleView: React.FC<Props> = ({ currentUser }) => {
 			}
 		})();
 	}, [id]);
+
+	const loadedArticleId = article?.id;
+	useEffect(() => {
+		if (loadedArticleId && window.location.hash === "#comments") {
+			requestAnimationFrame(() => document.getElementById("comments")?.scrollIntoView());
+		}
+	}, [loadedArticleId]);
 
 	const handleDelete = async () => {
 		if (window.confirm("Are you sure you want to delete this article?")) {
@@ -139,9 +149,15 @@ const ArticleView: React.FC<Props> = ({ currentUser }) => {
 						/>
 						<div>
 							<p className="font-medium text-north-900 text-lg">{author.fullName}</p>
-							<p className="text-sm text-north-500">
-								{new Date(article.createdAt).toLocaleDateString()}
-							</p>
+							<div className="flex flex-wrap items-baseline gap-x-2 text-sm text-north-500">
+								{getUserHandle(author) && (
+									<span className="min-w-0 break-all">@{getUserHandle(author)}</span>
+								)}
+								<span className="inline-flex items-baseline gap-2 whitespace-nowrap">
+									<span aria-hidden="true">·</span>
+									<PublicationTime value={article.createdAt} />
+								</span>
+							</div>
 						</div>
 					</Link>
 					{(canEdit || isOwner) && (
@@ -207,26 +223,42 @@ const ArticleView: React.FC<Props> = ({ currentUser }) => {
 				)}
 			</div>
 
-			<div className="flex flex-wrap items-center gap-2 mb-10 border-b border-north-200 pb-8">
-				{community && <CommunityPostBadge communityId={community.id} name={community.name} />}
-				{article.tags.map((tag) => (
-					<Tag key={tag}>{tag}</Tag>
-				))}
-			</div>
+			{community && (
+				<div className="mb-10 border-b border-north-200 pb-8">
+					<CommunityPostBadge communityId={community.id} name={community.name} />
+				</div>
+			)}
 
-			<div className="mb-10">
+			<div className="mb-10 space-y-3">
 				<p className="text-xs font-medium uppercase tracking-wide text-north-400 mb-2">Реакции</p>
 				<ArticleReactionsControl
 					article={article}
 					users={users}
 					currentUser={currentUser}
-					onUpdated={(a) => setArticle(a)}
+					onUpdated={(updated) =>
+						setArticle((previous) =>
+							previous ? { ...previous, reactions: updated.reactions } : previous,
+						)
+					}
 					richHover
 				/>
+				<ArticleBookmarkControl
+					article={article}
+					enabled={!!currentUser}
+					onUpdated={(state) =>
+						setArticle((previous) => (previous ? { ...previous, ...state } : previous))
+					}
+					onError={setBookmarkError}
+				/>
+				{bookmarkError && (
+					<p role="alert" className="text-sm text-red-700">
+						{bookmarkError}
+					</p>
+				)}
 			</div>
 
 			<div className="space-y-8">
-				<h3 className="font-serif text-2xl font-bold text-north-900">
+				<h3 id="comments" className="scroll-mt-24 font-serif text-2xl font-bold text-north-900">
 					Comments ({article.comments?.length || 0})
 				</h3>
 

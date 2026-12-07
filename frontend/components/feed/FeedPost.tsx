@@ -1,0 +1,188 @@
+import { ArrowRight, Eye, MessageSquare } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import type { Article, Community, User } from "../../types";
+import { getFeedContent } from "../../utils/feedContent";
+import { getUserHandle } from "../../utils/profile";
+import ArticleBookmarkControl from "../articles/ArticleBookmarkControl";
+import ArticleReactionsControl from "../articles/ArticleReactionsControl";
+import PublicationTime from "../articles/PublicationTime";
+import "./FeedPost.css";
+
+export default function FeedPost({
+	article,
+	author,
+	community,
+	users,
+	currentUser,
+	onUpdated,
+}: {
+	article: Article;
+	author?: User;
+	community?: Community;
+	users: User[];
+	currentUser: User | null;
+	onUpdated: (patch: Partial<Article>) => void;
+}) {
+	const [error, setError] = useState("");
+	const [textClipped, setTextClipped] = useState(false);
+	const textRef = useRef<HTMLDivElement>(null);
+	const content = getFeedContent(article);
+	const textBlocks = content.blocks.filter((block) => block.type !== "image");
+	const images = content.blocks.filter((block) => block.type === "image");
+	const previewText = textBlocks.map((block) => block.content).join("\n");
+	const showTitle = !!article.title.trim() && article.title.trim() !== previewText.trim();
+	useEffect(() => {
+		const element = textRef.current;
+		if (!element || !previewText) {
+			setTextClipped(false);
+			return;
+		}
+		let cancelled = false;
+		const measure = () => {
+			if (!cancelled) setTextClipped(element.scrollHeight > element.clientHeight + 1);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		void document.fonts.ready.then(measure);
+		return () => {
+			cancelled = true;
+			observer.disconnect();
+		};
+	}, [previewText]);
+	const articlePath = `/article/${article.id}`;
+	const handle = author ? getUserHandle(author) : "";
+	const hasMore = content.truncated || textClipped || images.length > 1;
+
+	return (
+		<article
+			data-article-id={article.id}
+			aria-labelledby={`post-${article.id}`}
+			className={`feed-post${showTitle ? "" : " feed-post--brief"}`}
+		>
+			{author ? (
+				<Link
+					to={`/profile/${author.id}`}
+					aria-label={`Профиль ${author.fullName}`}
+					className="feed-post__avatar"
+				>
+					<img
+						src={author.avatarUrl || "/mocks/avatar-placeholder.jpg"}
+						alt=""
+						width={48}
+						height={48}
+						loading="lazy"
+					/>
+				</Link>
+			) : (
+				<span className="feed-post__avatar" />
+			)}
+			<div className="feed-post__content">
+				<header className="feed-post__header">
+					{author ? (
+						<Link to={`/profile/${author.id}`} className="feed-post__author">
+							{author.fullName}
+						</Link>
+					) : (
+						<span className="feed-post__metadata">Участник</span>
+					)}
+					{author && handle && (
+						<Link to={`/profile/${author.id}`} className="feed-post__metadata">
+							@{handle}
+						</Link>
+					)}
+					<span className="feed-post__metadata feed-post__time">
+						<span aria-hidden="true">·</span>
+						<PublicationTime value={article.createdAt} />
+					</span>
+					{community && (
+						<Link to={`/community/${community.id}`} className="feed-post__club">
+							{community.name}
+						</Link>
+					)}
+				</header>
+				<h2 id={`post-${article.id}`} className={showTitle ? "feed-post__title" : "sr-only"}>
+					<Link to={articlePath}>
+						{article.title || `Публикация ${author?.fullName ?? "участника"}`}
+					</Link>
+				</h2>
+				{textBlocks.length > 0 && (
+					<div
+						ref={textRef}
+						className={`feed-post__text${!showTitle && previewText.length < 80 ? " feed-post__text--large" : ""}`}
+					>
+						{textBlocks.map((block) =>
+							block.type === "h1" || block.type === "h2" ? (
+								<h3 key={block.id} className="whitespace-pre-wrap font-semibold">
+									{block.content}
+								</h3>
+							) : (
+								<p key={block.id} className="whitespace-pre-wrap">
+									{block.content}
+								</p>
+							),
+						)}
+					</div>
+				)}
+				{images[0] && (
+					<Link
+						to={articlePath}
+						aria-label={`Открыть изображение в публикации «${article.title}»`}
+						className="feed-post__cover"
+					>
+						<img
+							src={images[0].content}
+							alt={`Изображение к публикации «${article.title}»`}
+							width={1200}
+							height={675}
+							loading="lazy"
+						/>
+					</Link>
+				)}
+				{(showTitle || hasMore) && (
+					<Link to={articlePath} className="feed-post__read-more">
+						Читать дальше <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
+					</Link>
+				)}
+				<footer className="feed-post__footer">
+					<ArticleReactionsControl
+						appearance="feed-card"
+						article={article}
+						users={users}
+						currentUser={currentUser}
+						onUpdated={(updated) => onUpdated({ reactions: updated.reactions })}
+					/>
+					<div className="feed-post__metrics">
+						<Link
+							to={`${articlePath}#comments`}
+							aria-label={`Комментарии: ${article.commentsCount}`}
+							className="feed-post__metric"
+						>
+							<MessageSquare size={18} strokeWidth={1.8} aria-hidden="true" />
+							<span>{article.commentsCount.toLocaleString("ru-RU")}</span>
+						</Link>
+						<ArticleBookmarkControl
+							article={article}
+							enabled={!!currentUser}
+							appearance="feed-card"
+							showCount
+							onUpdated={onUpdated}
+							onError={setError}
+						/>
+						<span className="feed-post__metric" title="Просмотры">
+							<Eye size={18} strokeWidth={1.8} aria-hidden="true" />
+							<span className="sr-only">Просмотры: </span>
+							{article.views.toLocaleString("ru-RU")}
+						</span>
+					</div>
+				</footer>
+				{error && (
+					<p role="alert" className="mb-2 text-sm text-red-700">
+						{error}
+					</p>
+				)}
+			</div>
+		</article>
+	);
+}

@@ -1,7 +1,74 @@
 import type { Article, Community, LeaderboardEntry, RegisterInput, User } from "../types";
 
-const STORAGE_PREFIX = "new-north:mock:v3:";
+const STORAGE_PREFIX = "new-north:mock:v4:";
 const SESSION_KEY = `${STORAGE_PREFIX}session`;
+
+const USER_FIELDS: readonly (keyof User)[] = [
+	"id",
+	"telegramHandle",
+	"nickname",
+	"fullName",
+	"avatarUrl",
+	"bannerUrl",
+	"country",
+	"city",
+	"bio",
+	"occupation",
+	"company",
+	"aboutClub",
+	"clubOffers",
+	"joinedAt",
+];
+const ARTICLE_FIELDS: readonly (keyof Article)[] = [
+	"id",
+	"authorId",
+	"communityId",
+	"audience",
+	"title",
+	"preview",
+	"content",
+	"blocks",
+	"createdAt",
+	"updatedAt",
+	"views",
+	"commentsCount",
+	"comments",
+	"reactions",
+	"bookmarksCount",
+	"bookmarked",
+];
+
+function publicFields<T extends object>(value: T, fields: readonly (keyof T)[]): T {
+	return Object.fromEntries(
+		fields.filter((field) => field in value).map((field) => [field, value[field]]),
+	) as T;
+}
+
+/** Upgrade the mock schema while retaining existing profiles, posts and sessions. */
+function migrateStorage() {
+	const marker = `${STORAGE_PREFIX}migrated`;
+	if (localStorage.getItem(marker)) return;
+	const legacyPrefix = "new-north:mock:v3:";
+	const keys = Object.keys(localStorage).filter((key) => key.startsWith(legacyPrefix));
+	for (const oldKey of keys) {
+		const suffix = oldKey.slice(legacyPrefix.length);
+		const newKey = `${STORAGE_PREFIX}${suffix}`;
+		if (localStorage.getItem(newKey) !== null) continue;
+		let value = localStorage.getItem(oldKey);
+		if (value === null) continue;
+		if (suffix === "users")
+			value = JSON.stringify(
+				(JSON.parse(value) as User[]).map((user) => publicFields(user, USER_FIELDS)),
+			);
+		if (suffix === "articles")
+			value = JSON.stringify(
+				(JSON.parse(value) as Article[]).map((article) => publicFields(article, ARTICLE_FIELDS)),
+			);
+		localStorage.setItem(newKey, value);
+	}
+	localStorage.setItem(marker, "1");
+	for (const oldKey of keys) localStorage.removeItem(oldKey);
+}
 
 const seedUsers: User[] = [
 	{
@@ -16,7 +83,6 @@ const seedUsers: User[] = [
 		occupation: "Основатель продукта",
 		company: "New-North",
 		clubOffers: ["Открыт к общению", "Готов помочь советом", "Готов выпить кофе"],
-		tags: ["продукты", "стартапы", "Якутия"],
 		joinedAt: "2025-01-01T00:00:00Z",
 	},
 	{
@@ -31,7 +97,6 @@ const seedUsers: User[] = [
 		occupation: "Frontend-разработчик",
 		company: "Северная студия",
 		clubOffers: ["Открыт к общению", "Хочу дружить", "Могу показать офис"],
-		tags: ["frontend", "путешествия"],
 		joinedAt: "2025-01-02T00:00:00Z",
 	},
 	{
@@ -46,7 +111,6 @@ const seedUsers: User[] = [
 		occupation: "Продуктовый дизайнер",
 		company: "Freelance",
 		clubOffers: ["Готов помочь советом", "Готов выпить кофе"],
-		tags: ["дизайн", "исследования", "менторство"],
 		joinedAt: "2025-01-06T00:00:00Z",
 	},
 ];
@@ -113,7 +177,6 @@ const seedArticles: Article[] = [
 				content: "Вдохновлять молодых людей Якутии, делиться знаниями и находить своих.",
 			},
 		],
-		tags: ["знакомство", "сообщество"],
 		createdAt: "2025-01-03T00:00:00Z",
 		views: 120,
 		commentsCount: 1,
@@ -141,7 +204,6 @@ const seedArticles: Article[] = [
 			{ id: "a2b1", type: "h1", content: "Спокойная лента" },
 			{ id: "a2b2", type: "paragraph", content: "Убираем лишнее и оставляем место для смысла." },
 		],
-		tags: ["продукт"],
 		createdAt: "2025-01-04T00:00:00Z",
 		views: 45,
 		commentsCount: 0,
@@ -163,7 +225,6 @@ const seedArticles: Article[] = [
 				content: "Собрались обсудить React и обменялись контактами.",
 			},
 		],
-		tags: ["митап", "разработка"],
 		createdAt: "2025-01-05T00:00:00Z",
 		views: 28,
 		commentsCount: 0,
@@ -185,7 +246,6 @@ const seedArticles: Article[] = [
 				content: "Делюсь местами, где есть розетки, тишина и хороший кофе.",
 			},
 		],
-		tags: ["якутск", "работа"],
 		createdAt: "2025-01-06T00:00:00Z",
 		views: 64,
 		commentsCount: 0,
@@ -204,7 +264,6 @@ const seedArticles: Article[] = [
 				content: "Начала с strict mode на новых файлах и постепенно расширяла границы.",
 			},
 		],
-		tags: ["frontend", "typescript"],
 		createdAt: "2025-01-07T00:00:00Z",
 		views: 91,
 		commentsCount: 0,
@@ -225,7 +284,6 @@ const seedArticles: Article[] = [
 				content: "Спасибо всем, кто присоединился и помог сделать платформу теплее.",
 			},
 		],
-		tags: ["продукт", "сообщество"],
 		createdAt: "2025-01-08T00:00:00Z",
 		views: 137,
 		commentsCount: 0,
@@ -245,7 +303,6 @@ const seedArticles: Article[] = [
 				content: "Иногда лучшее, что можно сделать, — выключить телефон и посмотреть на реку.",
 			},
 		],
-		tags: ["путешествия", "якутия"],
 		createdAt: "2025-01-09T00:00:00Z",
 		views: 72,
 		commentsCount: 0,
@@ -266,7 +323,6 @@ const seedArticles: Article[] = [
 				content: "Экшены и useActionState заметно упрощают обработку форм.",
 			},
 		],
-		tags: ["react", "frontend"],
 		createdAt: "2025-01-10T00:00:00Z",
 		views: 158,
 		commentsCount: 0,
@@ -285,7 +341,6 @@ const seedArticles: Article[] = [
 				content: "В списке есть и техническая литература, и художественная проза.",
 			},
 		],
-		tags: ["книги", "зима"],
 		createdAt: "2025-01-11T00:00:00Z",
 		views: 43,
 		commentsCount: 0,
@@ -305,7 +360,6 @@ const seedArticles: Article[] = [
 				content: "Главный принцип — уважение к человеку, а не к должности или статусу.",
 			},
 		],
-		tags: ["сообщество", "модерация"],
 		createdAt: "2025-01-12T00:00:00Z",
 		views: 88,
 		commentsCount: 0,
@@ -325,7 +379,6 @@ const seedArticles: Article[] = [
 				content: "Короткие посты отвечают на вопрос «что», длинные — на вопрос «почему».",
 			},
 		],
-		tags: ["тексты", "медленное чтение"],
 		createdAt: "2025-01-13T00:00:00Z",
 		views: 56,
 		commentsCount: 0,
@@ -345,7 +398,6 @@ const seedArticles: Article[] = [
 				content: "Compose удобен для небольших проектов, пока не нужна сложная оркестрация.",
 			},
 		],
-		tags: ["docker", "devops"],
 		createdAt: "2025-01-14T00:00:00Z",
 		views: 112,
 		commentsCount: 0,
@@ -365,7 +417,6 @@ const seedArticles: Article[] = [
 				content: "Лучшие разговоры часто начинаются после официальной части.",
 			},
 		],
-		tags: ["митапы", "сообщество"],
 		createdAt: "2025-01-15T00:00:00Z",
 		views: 76,
 		commentsCount: 0,
@@ -385,7 +436,6 @@ const seedArticles: Article[] = [
 				content: "Обсудим идеи на следующей встрече, черновик пока сырой.",
 			},
 		],
-		tags: ["клуб", "планы"],
 		createdAt: "2025-01-16T00:00:00Z",
 		views: 12,
 		commentsCount: 0,
@@ -405,7 +455,6 @@ const seedArticles: Article[] = [
 				content: "Собрали список тем на следующий митап — подробности внутри.",
 			},
 		],
-		tags: ["dev", "встречи"],
 		createdAt: "2025-01-17T00:00:00Z",
 		views: 9,
 		commentsCount: 0,
@@ -415,6 +464,7 @@ const seedArticles: Article[] = [
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 function read<T>(key: string, seed: T): T {
+	migrateStorage();
 	const storageKey = `${STORAGE_PREFIX}${key}`;
 	const stored = localStorage.getItem(storageKey);
 	if (stored) return JSON.parse(stored) as T;
@@ -424,6 +474,7 @@ function read<T>(key: string, seed: T): T {
 }
 
 function write<T>(key: string, value: T): T {
+	migrateStorage();
 	localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(value));
 	return clone(value);
 }
@@ -434,10 +485,20 @@ const communities = () => read<Community[]>("communities", seedCommunities);
 const following = () =>
 	read<Record<string, string[]>>("following", { u1: ["u2", "u3"], u2: ["u1"] });
 const normalizeHandle = (handle: string) => handle.trim().replace(/^@/, "").toLowerCase();
+const bookmarks = () => read<Record<string, string[]>>("bookmarks", {});
+function withBookmarks(article: Article): Article {
+	const savedBy = bookmarks()[article.id] ?? [];
+	return clone({
+		...publicFields(article, ARTICLE_FIELDS),
+		bookmarksCount: savedBy.length,
+		bookmarked: savedBy.includes(getSessionUser()?.id ?? ""),
+	});
+}
 const byNewest = (a: Article, b: Article) =>
 	Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id);
 
 function getSessionUser(): User | null {
+	migrateStorage();
 	const userId = localStorage.getItem(SESSION_KEY);
 	return userId ? (users().find((user) => user.id === userId) ?? null) : null;
 }
@@ -449,6 +510,7 @@ function requireSession(): User {
 }
 
 function setSession(user: User) {
+	migrateStorage();
 	localStorage.setItem(SESSION_KEY, user.id);
 	localStorage.setItem("token", `mock-token-${user.id}`);
 }
@@ -518,7 +580,6 @@ export const mockApi = {
 			company: input.company,
 			aboutClub: input.aboutClub,
 			clubOffers: input.clubOffers,
-			tags: input.tags,
 			joinedAt: new Date().toISOString(),
 		};
 		write("users", [...allUsers, user]);
@@ -529,6 +590,7 @@ export const mockApi = {
 	getMe: async () => clone(requireSession()),
 	getSession: async () => clone(getSessionUser()),
 	clearSession: () => {
+		migrateStorage();
 		localStorage.removeItem(SESSION_KEY);
 		localStorage.removeItem("token");
 	},
@@ -540,10 +602,40 @@ export const mockApi = {
 		return clone(user);
 	},
 	updateProfile: async (id: string, data: Partial<User>) => {
+		if (requireSession().id !== id) throw new Error("forbidden");
 		const allUsers = users();
 		const index = allUsers.findIndex((user) => user.id === id);
 		if (index < 0) throw new Error("Пользователь не найден");
-		allUsers[index] = { ...allUsers[index], ...data, id };
+		const updates = { ...data };
+		if (updates.fullName !== undefined) {
+			updates.fullName = updates.fullName.trim();
+			if (!updates.fullName) throw new Error("full name is required");
+		}
+		if (updates.nickname !== undefined) {
+			updates.nickname = updates.nickname.trim().toLowerCase();
+			if (!/^[a-z0-9._-]{3,30}$/.test(updates.nickname)) throw new Error("invalid nickname");
+			if (
+				allUsers.some((user) => user.id !== id && user.nickname?.toLowerCase() === updates.nickname)
+			) {
+				throw new Error("nickname already exists");
+			}
+		}
+		if (updates.telegramHandle !== undefined) {
+			updates.telegramHandle = normalizeHandle(updates.telegramHandle);
+			if (!updates.telegramHandle) throw new Error("telegram is required");
+			if (
+				allUsers.some(
+					(user) =>
+						user.id !== id && normalizeHandle(user.telegramHandle) === updates.telegramHandle,
+				)
+			) {
+				throw new Error("user already exists");
+			}
+		}
+		allUsers[index] = publicFields(
+			{ ...allUsers[index], ...updates, id, joinedAt: allUsers[index].joinedAt },
+			USER_FIELDS,
+		);
 		write("users", allUsers);
 		return clone(allUsers[index]);
 	},
@@ -562,8 +654,7 @@ export const mockApi = {
 		map[ownerId] = (map[ownerId] ?? []).filter((item) => item !== targetId);
 		write("following", map);
 	},
-	getFollowing: async (id: string) =>
-		clone(users().filter((user) => (following()[id] ?? []).includes(user.id))),
+	getFollowing: async (id: string) => clone(following()[id] ?? []),
 	isFollowing: async (id: string) => ({
 		following: (following()[requireSession().id] ?? []).includes(id),
 	}),
@@ -587,7 +678,8 @@ export const mockApi = {
 		paginate(
 			articles()
 				.filter((article) => article.audience !== "community_only")
-				.sort(byNewest),
+				.sort(byNewest)
+				.map(withBookmarks),
 			limit,
 			offset,
 		),
@@ -596,14 +688,20 @@ export const mockApi = {
 		if (!canViewArticle(article, getSessionUser()?.id ?? null)) {
 			throw new Error("community_only");
 		}
-		return clone(article);
+		const updated = { ...article, views: article.views + 1 };
+		write(
+			"articles",
+			articles().map((item) => (item.id === id ? updated : item)),
+		);
+		return withBookmarks(updated);
 	},
 	getUserArticles: async (userId: string, limit = 20, offset = 0) => {
 		const viewerId = getSessionUser()?.id ?? null;
 		return paginate(
 			articles()
 				.filter((article) => article.authorId === userId && canViewArticle(article, viewerId))
-				.sort(byNewest),
+				.sort(byNewest)
+				.map(withBookmarks),
 			limit,
 			offset,
 		);
@@ -615,7 +713,8 @@ export const mockApi = {
 				.filter(
 					(article) => article.communityId === communityId && canViewArticle(article, viewerId),
 				)
-				.sort(byNewest),
+				.sort(byNewest)
+				.map(withBookmarks),
 			limit,
 			offset,
 		);
@@ -623,12 +722,16 @@ export const mockApi = {
 	saveArticle: async (article: Article) => {
 		const allArticles = articles();
 		const index = allArticles.findIndex((item) => item.id === article.id);
-		if (index >= 0) allArticles[index] = clone(article);
-		else allArticles.unshift(clone(article));
+		const saved = publicFields(article, ARTICLE_FIELDS);
+		if (index >= 0) allArticles[index] = clone(saved);
+		else allArticles.unshift(clone(saved));
 		write("articles", allArticles);
-		return clone(article);
+		return withBookmarks(article);
 	},
 	deleteArticle: async (id: string) => {
+		const saved = bookmarks();
+		delete saved[id];
+		write("bookmarks", saved);
 		write(
 			"articles",
 			articles().filter((article) => article.id !== id),
@@ -651,7 +754,7 @@ export const mockApi = {
 		];
 		allArticles[index] = { ...allArticles[index], comments, commentsCount: comments.length };
 		write("articles", allArticles);
-		return clone(allArticles[index]);
+		return withBookmarks(allArticles[index]);
 	},
 	toggleReaction: async (articleId: string, emoji: string) => {
 		const currentUser = requireSession();
@@ -672,7 +775,19 @@ export const mockApi = {
 				: [...reactions, { emoji, userId: currentUser.id }],
 		};
 		write("articles", allArticles);
-		return clone(allArticles[index]);
+		return withBookmarks(allArticles[index]);
+	},
+	setArticleBookmark: async (articleId: string, saved: boolean) => {
+		const currentUser = requireSession();
+		const article = findArticle(articleId);
+		if (!canViewArticle(article, currentUser.id)) throw new Error("community_only");
+		const map = bookmarks();
+		const savedBy = map[articleId] ?? [];
+		map[articleId] = saved
+			? [...new Set([...savedBy, currentUser.id])]
+			: savedBy.filter((id) => id !== currentUser.id);
+		write("bookmarks", map);
+		return { bookmarked: saved, bookmarksCount: map[articleId].length };
 	},
 
 	getCommunities: async () =>

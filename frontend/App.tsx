@@ -27,6 +27,16 @@ function ProtectedRoute({ user, children }: { user: UserType | null; children: R
 	return user ? children : <Navigate to="/" replace />;
 }
 
+/**
+ * Redirects signed-in visitors away from public auth pages on first render only.
+ * Pages that sign a user in navigate themselves, so reacting to later `user`
+ * changes here would override their destination.
+ */
+function GuestOnly({ user, children }: { user: UserType | null; children: React.ReactNode }) {
+	const [initiallySignedIn] = useState(Boolean(user));
+	return initiallySignedIn ? <Navigate to="/" replace /> : children;
+}
+
 function WriteRoute({ user }: { user: UserType | null }) {
 	const [searchParams] = useSearchParams();
 	const community = searchParams.get("community");
@@ -70,11 +80,19 @@ export default function App() {
 						<Route path="/" element={user ? <Feed currentUser={user} /> : <Landing />} />
 						<Route
 							path="/register"
-							element={user ? <Navigate to="/" replace /> : <Register onLogin={setUser} />}
+							element={
+								<GuestOnly user={user}>
+									<Register onLogin={setUser} />
+								</GuestOnly>
+							}
 						/>
 						<Route
 							path="/login"
-							element={user ? <Navigate to="/" replace /> : <Login onLogin={setUser} />}
+							element={
+								<GuestOnly user={user}>
+									<Login onLogin={setUser} />
+								</GuestOnly>
+							}
 						/>
 						<Route
 							path="/article/:id"
@@ -88,7 +106,7 @@ export default function App() {
 							path="/profile/:id"
 							element={
 								<ProtectedRoute user={user}>
-									<Profile currentUser={user} />
+									<Profile currentUser={user} onUserUpdated={setUser} />
 								</ProtectedRoute>
 							}
 						/>

@@ -99,13 +99,15 @@ func main() {
 	r.Get("/api/authors/leaderboard", userH.Leaderboard)
 
 	// Article routes
-	r.Get("/api/feed", articleH.ListFeed)
+	r.With(optionalAuth).Get("/api/feed", articleH.ListFeed)
 	r.With(authMiddleware).Post("/api/articles", articleH.CreateArticle)
 	r.With(optionalAuth).Get("/api/articles/{id}", articleH.GetArticle)
 	r.With(authMiddleware).Put("/api/articles/{id}", articleH.UpdateArticle)
 	r.With(authMiddleware).Delete("/api/articles/{id}", articleH.DeleteArticle)
 	r.With(authMiddleware).Post("/api/articles/{id}/comments", articleH.AddComment)
 	r.With(authMiddleware).Post("/api/articles/{id}/reactions", articleH.ToggleReaction)
+	r.With(authMiddleware).Put("/api/articles/{id}/bookmark", articleH.SetBookmark)
+	r.With(authMiddleware).Delete("/api/articles/{id}/bookmark", articleH.SetBookmark)
 
 	// Community article routes
 	r.With(optionalAuth).Get("/api/communities/{id}/articles", articleH.ListByCommunity)

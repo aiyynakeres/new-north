@@ -16,7 +16,6 @@ type User struct {
 	Company        string   `json:"company"`
 	AboutClub      string   `json:"aboutClub"`
 	ClubOffers     []string `json:"clubOffers"`
-	Tags           []string `json:"tags"`
 	JoinedAt       string   `json:"joinedAt"`
 }
 
@@ -39,21 +38,22 @@ type ArticleBlock struct {
 }
 
 type Article struct {
-	ID            string            `json:"id"`
-	AuthorID      string            `json:"authorId"`
-	CommunityID   *string           `json:"communityId,omitempty"`
-	Audience      string            `json:"audience,omitempty"`
-	Title         string            `json:"title"`
-	Preview       string            `json:"preview"`
-	Content       string            `json:"content"`
-	Blocks        []ArticleBlock    `json:"blocks,omitempty"`
-	Tags          []string          `json:"tags"`
-	CreatedAt     string            `json:"createdAt"`
-	UpdatedAt     *string           `json:"updatedAt,omitempty"`
-	Views         int               `json:"views"`
-	CommentsCount int               `json:"commentsCount"`
-	Comments      []Comment         `json:"comments,omitempty"`
-	Reactions     []ArticleReaction `json:"reactions,omitempty"`
+	ID             string            `json:"id"`
+	AuthorID       string            `json:"authorId"`
+	CommunityID    *string           `json:"communityId,omitempty"`
+	Audience       string            `json:"audience,omitempty"`
+	Title          string            `json:"title"`
+	Preview        string            `json:"preview"`
+	Content        string            `json:"content"`
+	Blocks         []ArticleBlock    `json:"blocks,omitempty"`
+	CreatedAt      string            `json:"createdAt"`
+	UpdatedAt      *string           `json:"updatedAt,omitempty"`
+	Views          int               `json:"views"`
+	CommentsCount  int               `json:"commentsCount"`
+	BookmarksCount int               `json:"bookmarksCount"`
+	Bookmarked     bool              `json:"bookmarked"`
+	Comments       []Comment         `json:"comments,omitempty"`
+	Reactions      []ArticleReaction `json:"reactions,omitempty"`
 }
 
 type Community struct {
@@ -110,7 +110,6 @@ type RegisterInput struct {
 	Company        string   `json:"company"`
 	AboutClub      string   `json:"aboutClub"`
 	ClubOffers     []string `json:"clubOffers"`
-	Tags           []string `json:"tags"`
 }
 
 type CreateCommunityInput struct {
@@ -125,7 +124,6 @@ type CreateArticleInput struct {
 	Title       string         `json:"title"`
 	Preview     string         `json:"preview"`
 	Blocks      []ArticleBlock `json:"blocks,omitempty"`
-	Tags        []string       `json:"tags"`
 }
 
 type UpdateArticleInput struct {
@@ -133,7 +131,6 @@ type UpdateArticleInput struct {
 	Preview  *string         `json:"preview,omitempty"`
 	Audience *string         `json:"audience,omitempty"`
 	Blocks   *[]ArticleBlock `json:"blocks,omitempty"`
-	Tags     *[]string       `json:"tags,omitempty"`
 }
 
 type UpdateProfileInput struct {
@@ -146,7 +143,6 @@ type UpdateProfileInput struct {
 	Company        *string   `json:"company,omitempty"`
 	AboutClub      *string   `json:"aboutClub,omitempty"`
 	ClubOffers     *[]string `json:"clubOffers,omitempty"`
-	Tags           *[]string `json:"tags,omitempty"`
 	AvatarURL      *string   `json:"avatarUrl,omitempty"`
 	BannerURL      *string   `json:"bannerUrl,omitempty"`
 	TelegramHandle *string   `json:"telegramHandle,omitempty"`

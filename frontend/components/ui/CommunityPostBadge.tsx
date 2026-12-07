@@ -7,7 +7,7 @@ type Props = {
 	imageUrl?: string;
 };
 
-/** Метка поста из клуба (без «#», визуально отличается от тегов темы) */
+/** Ссылка на сообщество, в котором опубликован пост. */
 const CommunityPostBadge: React.FC<Props> = ({ communityId, name, imageUrl }) => (
 	<Link
 		to={`/community/${communityId}`}

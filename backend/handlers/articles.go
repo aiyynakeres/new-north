@@ -13,11 +13,29 @@ type ArticleHandler struct {
 	Store *store.Store
 }
 
+func (h *ArticleHandler) writeArticle(w http.ResponseWriter, r *http.Request, status int, article *models.Article) {
+	if article == nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load article"})
+		return
+	}
+	viewerID, _ := getUserID(r)
+	if err := h.Store.LoadArticleBookmarks([]*models.Article{article}, viewerID); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load bookmarks"})
+		return
+	}
+	writeJSON(w, status, article)
+}
+
 func (h *ArticleHandler) ListFeed(w http.ResponseWriter, r *http.Request) {
 	limit, offset := pageParams(r)
 	articles, hasMore := h.Store.GetArticlesForPublicFeed(limit, offset)
 	if articles == nil {
 		articles = []*models.Article{}
+	}
+	viewerID, _ := getUserID(r)
+	if err := h.Store.LoadArticleBookmarks(articles, viewerID); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load bookmarks"})
+		return
 	}
 	writeJSON(w, http.StatusOK, models.ArticlePage{Items: articles, HasMore: hasMore})
 }
@@ -35,7 +53,8 @@ func (h *ArticleHandler) GetArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.Store.IncrementArticleViews(id)
-	writeJSON(w, http.StatusOK, article)
+	article.Views++
+	h.writeArticle(w, r, http.StatusOK, article)
 }
 
 func (h *ArticleHandler) CreateArticle(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +69,7 @@ func (h *ArticleHandler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	article := h.Store.CreateArticle(input, userID)
-	writeJSON(w, http.StatusCreated, article)
+	h.writeArticle(w, r, http.StatusCreated, article)
 }
 
 func (h *ArticleHandler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
@@ -79,7 +98,7 @@ func (h *ArticleHandler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 		return
 	}
-	writeJSON(w, http.StatusOK, updated)
+	h.writeArticle(w, r, http.StatusOK, updated)
 }
 
 func (h *ArticleHandler) DeleteArticle(w http.ResponseWriter, r *http.Request) {
@@ -109,6 +128,10 @@ func (h *ArticleHandler) ListByCommunity(w http.ResponseWriter, r *http.Request)
 	articles, hasMore := h.Store.GetArticlesByCommunityID(communityID, viewerID, limit, offset)
 	if articles == nil {
 		articles = []*models.Article{}
+	}
+	if err := h.Store.LoadArticleBookmarks(articles, viewerID); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load bookmarks"})
+		return
 	}
 	writeJSON(w, http.StatusOK, models.ArticlePage{Items: articles, HasMore: hasMore})
 }
@@ -145,7 +168,7 @@ func (h *ArticleHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "article not found"})
 		return
 	}
-	writeJSON(w, http.StatusCreated, updated)
+	h.writeArticle(w, r, http.StatusCreated, updated)
 }
 
 func (h *ArticleHandler) ToggleReaction(w http.ResponseWriter, r *http.Request) {
@@ -174,5 +197,34 @@ func (h *ArticleHandler) ToggleReaction(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "article not found"})
 		return
 	}
-	writeJSON(w, http.StatusOK, updated)
+	h.writeArticle(w, r, http.StatusOK, updated)
+}
+
+func (h *ArticleHandler) SetBookmark(w http.ResponseWriter, r *http.Request) {
+	userID, ok := getUserID(r)
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	article := h.Store.GetArticleByID(r.PathValue("id"))
+	if article == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "article not found"})
+		return
+	}
+	if !h.Store.CanViewArticle(userID, article) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "community_only"})
+		return
+	}
+	if err := h.Store.SetArticleBookmark(article.ID, userID, r.Method == http.MethodPut); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to save bookmark"})
+		return
+	}
+	if err := h.Store.LoadArticleBookmarks([]*models.Article{article}, userID); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load bookmarks"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"bookmarked":     article.Bookmarked,
+		"bookmarksCount": article.BookmarksCount,
+	})
 }

@@ -10,7 +10,6 @@ var initialUsers = []models.User{
 		AvatarURL:      "/mocks/avatar-ayaan.jpg",
 		BannerURL:      "/mocks/cover-ayaan.jpg",
 		Bio:            "Founder of New-North. Love coding and hiking in Lena Pillars.",
-		Tags:           []string{"coding", "startup", "yakutia"},
 		JoinedAt:       "2025-01-01T00:00:00Z",
 	},
 	{
@@ -20,7 +19,6 @@ var initialUsers = []models.User{
 		AvatarURL:      "/mocks/avatar-lena.jpg",
 		BannerURL:      "/mocks/cover-lena.jpg",
 		Bio:            "Фронтенд и горы. Пишу о коде и путешествиях по Якутии.",
-		Tags:           []string{"frontend", "travel"},
 		JoinedAt:       "2025-01-02T00:00:00Z",
 	},
 }
@@ -81,7 +79,6 @@ var initialArticles = []models.Article{
 			{ID: "b5", Type: "image", Content: "/mocks/community-new-north.jpg"},
 			{ID: "b6", Type: "paragraph", Content: "This platform is built for you."},
 		},
-		Tags:          []string{"intro", "philosophy"},
 		CreatedAt:     "2025-01-03T00:00:00Z",
 		Views:         120,
 		CommentsCount: 1,
@@ -104,7 +101,6 @@ var initialArticles = []models.Article{
 			{ID: "a2b1", Type: "h1", Content: "Спокойная лента"},
 			{ID: "a2b2", Type: "paragraph", Content: "Мы убираем лишнее и оставляем место для смысла."},
 		},
-		Tags:          []string{"product"},
 		CreatedAt:     "2025-01-04T00:00:00Z",
 		Views:         45,
 		CommentsCount: 0,
@@ -121,7 +117,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a3b1", Type: "paragraph", Content: "Собрались обсудить React 19 и обменялись контактами."},
 		},
-		Tags:          []string{"meetup"},
 		CreatedAt:     "2025-01-05T00:00:00Z",
 		Views:         28,
 		CommentsCount: 0,
@@ -138,7 +133,6 @@ var initialArticles = []models.Article{
 			{ID: "a4b1", Type: "h1", Content: "Где работать"},
 			{ID: "a4b2", Type: "paragraph", Content: "Делюсь местами, где есть розетки, тишина и хороший кофе."},
 		},
-		Tags:          []string{"якутск", "работа"},
 		CreatedAt:     "2025-01-06T00:00:00Z",
 		Views:         64,
 		CommentsCount: 0,
@@ -153,7 +147,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a5b1", Type: "paragraph", Content: "Начала с strict mode на новых файлах и постепенно расширяла границы."},
 		},
-		Tags:          []string{"frontend", "typescript"},
 		CreatedAt:     "2025-01-07T00:00:00Z",
 		Views:         91,
 		CommentsCount: 0,
@@ -170,7 +163,6 @@ var initialArticles = []models.Article{
 			{ID: "a6b1", Type: "h1", Content: "Первый месяц"},
 			{ID: "a6b2", Type: "paragraph", Content: "Спасибо всем, кто присоединился и помог сделать платформу теплее."},
 		},
-		Tags:          []string{"продукт", "сообщество"},
 		CreatedAt:     "2025-01-08T00:00:00Z",
 		Views:         137,
 		CommentsCount: 0,
@@ -186,7 +178,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a7b1", Type: "paragraph", Content: "Иногда лучшее, что можно сделать, — выключить телефон и посмотреть на реку."},
 		},
-		Tags:          []string{"путешествия", "якутия"},
 		CreatedAt:     "2025-01-09T00:00:00Z",
 		Views:         72,
 		CommentsCount: 0,
@@ -203,7 +194,6 @@ var initialArticles = []models.Article{
 			{ID: "a8b1", Type: "h2", Content: "Формы и действия"},
 			{ID: "a8b2", Type: "paragraph", Content: "Экшены и useActionState заметно упрощают обработку форм."},
 		},
-		Tags:          []string{"react", "frontend"},
 		CreatedAt:     "2025-01-10T00:00:00Z",
 		Views:         158,
 		CommentsCount: 0,
@@ -218,7 +208,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a9b1", Type: "paragraph", Content: "В списке есть и техническая литература, и художественная проза."},
 		},
-		Tags:          []string{"книги", "зима"},
 		CreatedAt:     "2025-01-11T00:00:00Z",
 		Views:         43,
 		CommentsCount: 0,
@@ -234,7 +223,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a10b1", Type: "paragraph", Content: "Главный принцип — уважение к человеку, а не к должности или статусу."},
 		},
-		Tags:          []string{"сообщество", "модерация"},
 		CreatedAt:     "2025-01-12T00:00:00Z",
 		Views:         88,
 		CommentsCount: 0,
@@ -250,7 +238,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a11b1", Type: "paragraph", Content: "Короткие посты отвечают на вопрос «что», длинные — на вопрос «почему»."},
 		},
-		Tags:          []string{"тексты", "медленное чтение"},
 		CreatedAt:     "2025-01-13T00:00:00Z",
 		Views:         56,
 		CommentsCount: 0,
@@ -266,7 +253,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a12b1", Type: "paragraph", Content: "Compose удобен для небольших проектов, пока не нужна сложная оркестрация."},
 		},
-		Tags:          []string{"docker", "devops"},
 		CreatedAt:     "2025-01-14T00:00:00Z",
 		Views:         112,
 		CommentsCount: 0,
@@ -282,7 +268,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a13b1", Type: "paragraph", Content: "Лучшие разговоры часто начинаются после официальной части."},
 		},
-		Tags:          []string{"митапы", "сообщество"},
 		CreatedAt:     "2025-01-15T00:00:00Z",
 		Views:         76,
 		CommentsCount: 0,
@@ -298,7 +283,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a14b1", Type: "paragraph", Content: "Обсудим идеи на следующей встрече, черновик пока сырой."},
 		},
-		Tags:          []string{"клуб", "планы"},
 		CreatedAt:     "2025-01-16T00:00:00Z",
 		Views:         12,
 		CommentsCount: 0,
@@ -314,7 +298,6 @@ var initialArticles = []models.Article{
 		Blocks: []models.ArticleBlock{
 			{ID: "a15b1", Type: "paragraph", Content: "Собрали список тем на следующий митап — подробности внутри."},
 		},
-		Tags:          []string{"dev", "встречи"},
 		CreatedAt:     "2025-01-17T00:00:00Z",
 		Views:         9,
 		CommentsCount: 0,

@@ -12,7 +12,6 @@ export interface User {
 	company?: string;
 	aboutClub?: string;
 	clubOffers?: string[];
-	tags: string[];
 	joinedAt: string;
 }
 
@@ -51,11 +50,12 @@ export interface Article {
 	preview: string;
 	content: string; // Deprecated: mainly used for preview generation or legacy articles
 	blocks?: ArticleBlock[]; // The new structured content
-	tags: string[];
 	createdAt: string;
 	updatedAt?: string;
 	views: number;
 	commentsCount: number; // Keep for list views
+	bookmarksCount?: number;
+	bookmarked?: boolean;
 	comments?: Comment[]; // The actual comments
 	reactions?: ArticleReaction[];
 }
@@ -109,7 +109,6 @@ export interface RegisterInput {
 	company: string;
 	aboutClub: string;
 	clubOffers: string[];
-	tags: string[];
 }
 
 export interface LeaderboardEntry {

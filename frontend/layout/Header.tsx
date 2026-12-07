@@ -1,6 +1,6 @@
 import { LogOut, PenTool } from "lucide-react";
 import type React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Button from "../components/ui/Button";
 import type { User } from "../types";
 
@@ -10,6 +10,36 @@ type Props = {
 };
 
 const Header: React.FC<Props> = ({ user, onLogout }) => {
+	const { pathname } = useLocation();
+	if (user && pathname === "/") {
+		return (
+			<header className="home-header">
+				<Link className="home-header__logo" to="/" aria-label="New-North — главная">
+					<img src="/home/logo.svg" width={26} height={30} alt="" />
+					<span>New-North</span>
+				</Link>
+				<nav className="home-header__actions" aria-label="Ваш аккаунт">
+					<Link className="home-header__write" to="/write">
+						<PenTool size={18} strokeWidth={1.8} aria-hidden="true" />
+						<span>Написать</span>
+					</Link>
+					<Link className="home-header__icon" to={`/profile/${user.id}`} aria-label="Мой профиль">
+						<span className="home-header__avatar">
+							<img
+								src={user.avatarUrl || "/mocks/avatar-placeholder.jpg"}
+								width={40}
+								height={40}
+								alt=""
+							/>
+						</span>
+					</Link>
+					<button className="home-header__icon" type="button" onClick={onLogout} aria-label="Выйти">
+						<LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
+					</button>
+				</nav>
+			</header>
+		);
+	}
 	return (
 		<header className="sticky top-0 z-50 border-b border-north-200 bg-white">
 			<div

@@ -11,9 +11,9 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
-import Tag from "../components/ui/Tag";
 import { api } from "../services/api";
 import type { User as UserType } from "../types";
+import { CLUB_OFFER_OPTIONS } from "../utils/profile";
 
 type Props = { onLogin: (u: UserType) => void };
 type FormField = "telegramHandle" | "authCode" | "nickname" | "fullName";
@@ -29,17 +29,7 @@ type RegistrationForm = {
 	occupation: string;
 	company: string;
 	clubOffers: string[];
-	tags: string[];
 };
-
-const OFFER_OPTIONS = [
-	"Открыт к общению",
-	"Готов выпить кофе",
-	"Могу показать офис",
-	"Готов помочь советом",
-	"Хочу дружить",
-	"Ищу работу",
-];
 
 const Section = ({
 	id,
@@ -109,10 +99,8 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 		occupation: "",
 		company: "",
 		clubOffers: [],
-		tags: [],
 	});
 	const [authCode, setAuthCode] = useState("");
-	const [tagInput, setTagInput] = useState("");
 	const [touched, setTouched] = useState<Record<FormField, boolean>>({
 		telegramHandle: false,
 		authCode: false,
@@ -174,7 +162,6 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 				company: formData.company.trim(),
 				aboutClub: "",
 				clubOffers: formData.clubOffers,
-				tags: formData.tags,
 			});
 			localStorage.setItem("token", result.token);
 			onLogin(result.user);
@@ -192,14 +179,6 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 		const reader = new FileReader();
 		reader.onload = () => updateForm("avatarUrl", reader.result as string);
 		reader.readAsDataURL(file);
-	};
-
-	const addTag = (event: React.KeyboardEvent<HTMLInputElement>) => {
-		if (event.key !== "Enter" || !tagInput.trim()) return;
-		event.preventDefault();
-		if (!formData.tags.includes(tagInput.trim()))
-			updateForm("tags", [...formData.tags, tagInput.trim()]);
-		setTagInput("");
 	};
 
 	const toggleOffer = (offer: string) => {
@@ -390,36 +369,6 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 												onChange={(event) => updateForm("company", event.target.value)}
 											/>
 										</div>
-										<label
-											htmlFor="interests"
-											className="mb-2 block text-sm font-medium text-north-700"
-										>
-											Интересы и экспертиза
-										</label>
-										<div className="mb-2 flex min-h-8 flex-wrap gap-2">
-											{formData.tags.map((tag) => (
-												<Tag
-													key={tag}
-													onRemove={() =>
-														updateForm(
-															"tags",
-															formData.tags.filter((item) => item !== tag),
-														)
-													}
-												>
-													{tag}
-												</Tag>
-											))}
-										</div>
-										<input
-											id="interests"
-											className="min-h-11 w-full rounded-lg border border-north-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-north-400"
-											placeholder="Например: продукты, дизайн, путешествия"
-											value={tagInput}
-											onKeyDown={addTag}
-											onChange={(event) => setTagInput(event.target.value)}
-										/>
-										<p className="mt-1 text-xs text-north-500">Enter — добавить тему</p>
 									</Section>
 								</div>
 
@@ -436,7 +385,7 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 											Выберите всё, что вам подходит
 										</p>
 										<div className="mx-auto flex max-w-xl flex-wrap justify-center gap-2.5">
-											{OFFER_OPTIONS.map((offer) => {
+											{CLUB_OFFER_OPTIONS.map((offer) => {
 												const selected = formData.clubOffers.includes(offer);
 												return (
 													<button

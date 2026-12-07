@@ -62,7 +62,8 @@ const httpApi = {
 		request<void>(`/users/${maybeTargetId ?? id}/follow`, { method: "POST" }),
 	unfollowUser: (id: string, maybeTargetId?: string) =>
 		request<void>(`/users/${maybeTargetId ?? id}/follow`, { method: "DELETE" }),
-	getFollowing: (id: string) => request<User[]>(`/users/${id}/following`),
+	getFollowing: (id: string) =>
+		request<string[] | null>(`/users/${id}/following`).then((ids) => ids ?? []),
 	isFollowing: (id: string) => request<{ following: boolean }>(`/users/${id}/is-following`),
 
 	// Leaderboard
@@ -100,6 +101,10 @@ const httpApi = {
 		request<Article>(`/articles/${articleId}/reactions`, {
 			method: "POST",
 			body: JSON.stringify({ emoji }),
+		}),
+	setArticleBookmark: (articleId: string, saved: boolean) =>
+		request<{ bookmarked: boolean; bookmarksCount: number }>(`/articles/${articleId}/bookmark`, {
+			method: saved ? "PUT" : "DELETE",
 		}),
 
 	getCommunities: () => request<Community[]>("/communities"),
@@ -176,6 +181,39 @@ const httpApi = {
 export const isMockMode =
 	import.meta.env.VITE_USE_MOCKS === "true" ||
 	(import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS !== "false");
+
+export const canUseTestAccount = import.meta.env.DEV && isMockMode;
+
+/** Creates a local test profile on first use and preserves it on later sign-ins. */
+export async function signInToTestAccount(): Promise<User> {
+	if (!canUseTestAccount) throw new Error("Тестовый аккаунт доступен только в локальном режиме.");
+	const telegramHandle = "test_north";
+	const users = await mockApi.getUsers();
+	if (
+		users.some((user) => user.telegramHandle.replace(/^@/, "").toLowerCase() === telegramHandle)
+	) {
+		return (await mockApi.verifyCode(telegramHandle, "123456")).user;
+	}
+	let nickname = telegramHandle;
+	for (let suffix = 2; users.some((user) => user.nickname?.toLowerCase() === nickname); suffix++) {
+		nickname = `${telegramHandle}_${suffix}`;
+	}
+	return (
+		await mockApi.register({
+			telegramHandle,
+			nickname,
+			fullName: "Тестовый участник",
+			avatarUrl: "/mocks/avatar-placeholder.jpg",
+			country: "Россия",
+			city: "Якутск",
+			bio: "Тестовый профиль для знакомства с New-North. Можно изменить анкету и попробовать публикации.",
+			occupation: "Тестирую New-North",
+			company: "",
+			aboutClub: "",
+			clubOffers: ["Открыт к общению"],
+		})
+	).user;
+}
 
 const READ_METHODS = new Set([
 	"getMe",

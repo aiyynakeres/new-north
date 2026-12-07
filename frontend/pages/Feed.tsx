@@ -1,60 +1,113 @@
-import type React from "react";
-import { useEffect, useState } from "react";
-import ArticleCard from "../components/articles/ArticleCard";
+import { useCallback, useEffect, useState } from "react";
+import FeedPost from "../components/feed/FeedPost";
 import FeedSidebar from "../components/feed/FeedSidebar";
 import InfiniteScrollSentinel from "../components/ui/InfiniteScrollSentinel";
 import { useInfiniteArticles } from "../hooks/useInfiniteArticles";
 import { api } from "../services/api";
-import type { Community, User as UserType } from "../types";
+import type { Community, User } from "../types";
+import "./Home.css";
 
-type Props = {
-	currentUser: UserType | null;
-};
-
-const Feed: React.FC<Props> = ({ currentUser }) => {
-	const [users, setUsers] = useState<UserType[]>([]);
+export default function Feed({ currentUser }: { currentUser: User | null }) {
+	const [users, setUsers] = useState<User[]>([]);
 	const [communities, setCommunities] = useState<Community[]>([]);
-	const { articles, hasMore, loading, loadMore } = useInfiniteArticles("feed", api.getFeed);
+	const [metadataError, setMetadataError] = useState(false);
+	const [metadataLoading, setMetadataLoading] = useState(true);
+	const [feedErrors, setFeedErrors] = useState<Record<string, boolean>>({});
+	const feedKey = `feed:${currentUser?.id ?? ""}`;
+	const feedError = feedErrors[feedKey] ?? false;
 
-	useEffect(() => {
-		(async () => {
-			const [u, c] = await Promise.all([api.getUsers(), api.getCommunities()]);
-			setUsers(u ?? []);
-			setCommunities(c ?? []);
-		})();
+	const fetchArticles = useCallback(
+		async (limit: number, offset: number) => {
+			setFeedErrors((errors) => ({ ...errors, [feedKey]: false }));
+			try {
+				return await api.getFeed(limit, offset);
+			} catch (error) {
+				setFeedErrors((errors) => ({ ...errors, [feedKey]: true }));
+				throw error;
+			}
+		},
+		[feedKey],
+	);
+	const { articles, hasMore, loading, loadMore, reload, setArticles } = useInfiniteArticles(
+		feedKey,
+		fetchArticles,
+	);
+
+	const loadMetadata = useCallback(async () => {
+		setMetadataError(false);
+		setMetadataLoading(true);
+		try {
+			const [allUsers, allCommunities] = await Promise.all([api.getUsers(), api.getCommunities()]);
+			setUsers(allUsers);
+			setCommunities(allCommunities);
+		} catch {
+			setMetadataError(true);
+		} finally {
+			setMetadataLoading(false);
+		}
 	}, []);
-
-	const getAuthor = (id: string) => users.find((u) => u.id === id);
-	const getCommunity = (cid?: string) => (cid ? communities.find((c) => c.id === cid) : undefined);
+	useEffect(() => {
+		void loadMetadata();
+	}, [loadMetadata]);
 
 	return (
-		<div className="max-w-6xl mx-auto px-4 py-8">
-			<div className="flex flex-col md:flex-row gap-8 md:gap-10 items-start">
-				<main className="min-w-0 w-full flex-1 space-y-4">
-					{articles.map((article) => {
-						const author = getAuthor(article.authorId);
-						const comm = getCommunity(article.communityId);
-						return (
-							<ArticleCard
-								key={article.id}
-								article={article}
-								author={author}
-								community={comm}
-								users={users}
-								currentUser={currentUser}
-								variant="feed"
-							/>
-						);
-					})}
-					{!loading && articles.length === 0 && (
-						<p className="text-north-400 italic">Пока нет публикаций.</p>
-					)}
-					<InfiniteScrollSentinel hasMore={hasMore} loading={loading} onLoadMore={loadMore} />
+		<div className="nn-home">
+			<div className="home-grid">
+				<main className="home-feed">
+					<h1>Главная</h1>
+					<div aria-busy={loading}>
+						{metadataError && (
+							<div role="alert" className="home-notice">
+								Не удалось загрузить авторов и сообщества.{" "}
+								<button type="button" onClick={() => void loadMetadata()}>
+									Повторить
+								</button>
+							</div>
+						)}
+						<div className="home-feed__posts">
+							{articles.map((article) => (
+								<FeedPost
+									key={article.id}
+									article={article}
+									author={users.find((user) => user.id === article.authorId)}
+									community={communities.find((community) => community.id === article.communityId)}
+									users={users}
+									currentUser={currentUser}
+									onUpdated={(patch) =>
+										setArticles((previous) =>
+											previous.map((item) =>
+												item.id === article.id ? { ...item, ...patch } : item,
+											),
+										)
+									}
+								/>
+							))}
+						</div>
+						{feedError && (
+							<div role="alert" className="home-notice">
+								Не удалось загрузить публикации.{" "}
+								<button type="button" onClick={() => void reload()}>
+									Повторить
+								</button>
+							</div>
+						)}
+						{!loading && !feedError && !metadataError && articles.length === 0 && (
+							<p className="home-empty" role="status">
+								Пока нет публикаций.
+							</p>
+						)}
+						{!feedError && (
+							<InfiniteScrollSentinel hasMore={hasMore} loading={loading} onLoadMore={loadMore} />
+						)}
+					</div>
 				</main>
-				<FeedSidebar communities={communities} />
+				<FeedSidebar
+					communities={communities}
+					users={users}
+					loading={metadataLoading}
+					loadError={metadataError}
+				/>
 			</div>
 		</div>
 	);
-};
-
-export default Feed;
+}
