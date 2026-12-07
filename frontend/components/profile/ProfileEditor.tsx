@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { RegisterInput, User } from "../../types";
 import { CLUB_OFFER_OPTIONS } from "../../utils/profile";
 import Button from "../ui/Button";
+import CountryCombobox from "../ui/CountryCombobox";
 import Input from "../ui/Input";
 
 export const PROFILE_FORM_ID = "profile-edit-form";
@@ -140,11 +141,10 @@ export default function ProfileEditor({
 							placeholder="username"
 						/>
 						<div className="hidden sm:block" />
-						<Input
+						<CountryCombobox
 							label="Страна"
-							autoComplete="country-name"
 							value={values.country}
-							onChange={(e) => update("country", e.target.value)}
+							onChange={(value) => update("country", value)}
 							className="min-h-11"
 						/>
 						<Input

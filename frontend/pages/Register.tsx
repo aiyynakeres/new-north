@@ -10,6 +10,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
+import CountryCombobox from "../components/ui/CountryCombobox";
 import Input from "../components/ui/Input";
 import { api } from "../services/api";
 import type { User as UserType } from "../types";
@@ -323,12 +324,11 @@ const Register: React.FC<Props> = ({ onLogin }) => {
 												onChange={(event) => updateForm("fullName", event.target.value)}
 											/>
 										</div>
-										<Input
+										<CountryCombobox
 											label="Страна"
 											placeholder="Россия"
-											autoComplete="country-name"
 											value={formData.country}
-											onChange={(event) => updateForm("country", event.target.value)}
+											onChange={(value) => updateForm("country", value)}
 										/>
 										<Input
 											label="Город"
